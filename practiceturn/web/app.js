@@ -1,4 +1,5 @@
 import { setupProduction } from "./production.js";
+import { setupDrill } from "./drill.js";
 
 const byId = id => document.getElementById(id);
 const labels = {active: "进行中", paused: "已暂停", finished: "已排完", archived: "已封存"};
@@ -9,6 +10,7 @@ let recording;
 let draft;
 let pending;
 let busy = false;
+let drillApi = null;
 
 async function request(path, data) {
   const options = data === undefined ? {} : data instanceof Blob
@@ -176,6 +178,7 @@ async function render() {
   byId("revise").querySelector("button").disabled = hintSelect.disabled;
   loadHint();
   await refreshRecordingReview();
+  if (drillApi) await drillApi.refreshHistory();
 }
 
 async function refreshRecordingReview() {
@@ -205,6 +208,7 @@ byId("setup").addEventListener("submit", guarded(async () => {
   const next = await request("/api/rooms", {scene: byId("scene").value, role: byId("role").value});
   silence();
   discardDraft();
+  byId("drill-desk").hidden = true;
   byId("reading").value = "";
   room = next;
   location.hash = room.id;
@@ -304,11 +308,39 @@ byId("record").addEventListener("click", guarded(async () => {
 try {
   script = await request("/api/script");
   setupProduction(() => ({ script, current: room?.scene ?? byId("scene").value, roomId: room?.id }));
+  drillApi = setupDrill({
+    request,
+    getScript: () => script,
+    getMainRoom: () => room,
+    refreshMain: async () => {
+      if (!room) return;
+      room = await request(roomPath());
+      await render();
+    },
+    goHome: async () => {
+      silence();
+      discardDraft();
+      byId("drill-desk").hidden = true;
+      if (room) {
+        byId("desk").hidden = false;
+        room = await request(roomPath());
+        location.hash = room.id;
+        await render();
+        show("已离开独练；主场进度仍在原处。");
+      } else {
+        location.hash = "";
+        show("已离开独练，可在上方选择场次与角色开始主场排练。");
+      }
+    },
+  });
   byId("scene").replaceChildren(...script.scenes.map(scene => new Option(scene.title, scene.id)));
   setRoles();
-  const id = location.hash.slice(1);
-  if (/^[a-f0-9]{32}$/.test(id)) {
-    room = await request(roomPath(id));
+  const hash = location.hash.slice(1);
+  const drillHash = /^drill\/([a-f0-9]{32})$/.exec(hash);
+  if (drillHash) {
+    await drillApi.openById(drillHash[1]);
+  } else if (/^[a-f0-9]{32}$/.test(hash)) {
+    room = await request(roomPath(hash));
     byId("scene").value = room.scene;
     setRoles();
     byId("role").value = room.role;

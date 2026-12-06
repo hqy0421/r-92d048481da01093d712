@@ -11,7 +11,7 @@ h2 { font-size: 22px; }
 h3 { margin-top: 20px; }
 #setup, .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
 #status { min-height: 1.5em; color: var(--accent); margin-top: 12px; }
-#desk { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+#desk, #drill-desk { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
 section, aside form { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 aside > * + * { margin-top: 14px; }
 label { display: grid; gap: 5px; margin-bottom: 10px; }
@@ -29,4 +29,46 @@ ol { padding-inline-start: 24px; }
 li { margin-bottom: 8px; }
 li small { display: block; color: #bdd0ca; }
 audio { display: block; width: 100%; margin-top: 8px; }
-@media (max-width: 740px) { #desk { grid-template-columns: 1fr; } header, main { padding: 16px; } }
+@media (max-width: 740px) { #desk, #drill-desk { grid-template-columns: 1fr; } header, main { padding: 16px; } }
+
+/* 两处回话独练 */
+#drill-status { min-height: 1.5em; color: var(--accent); }
+.drill-context { margin: 14px 0 6px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; background: #122023; }
+.drill-context h3 { margin-top: 0; font-size: .95rem; color: #c7e6d9; }
+.drill-context ol { margin: 0; padding-inline-start: 22px; }
+.drill-context-item { margin-bottom: 10px; }
+.drill-context-head { font-weight: 600; }
+.drill-context-item small { color: #bdd0ca; }
+.drill-context-item button { margin-top: 6px; font-size: .86rem; padding: 5px 9px; }
+.drill-slot { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #122023; }
+.drill-slot-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drill-slot-title strong { font-size: 1.05rem; }
+.drill-slot-id { color: #93aaa4; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.drill-badge { margin-left: auto; font-size: .78rem; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.drill-badge-ready { color: var(--accent); }
+.drill-badge-done { color: #8fc7ff; }
+.drill-badge-locked { color: #e6a07a; }
+.drill-slot-locked { margin: 6px 0 0; font-size: .86rem; color: #e8b494; }
+.drill-slot button { margin-top: 8px; font-size: .88rem; padding: 5px 10px; }
+#drill-samples button { display: block; margin-bottom: 6px; }
+.drill-history-item { border-top: 1px solid var(--line); padding: 8px 0; }
+.drill-history-item small { display: block; color: #bdd0ca; margin-bottom: 6px; }
+.drill-history-item button { font-size: .86rem; padding: 5px 10px; }
+.drill-dialog {
+  width: min(720px, calc(100% - 25px));
+  max-height: calc(100% - 25px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 18px 16px;
+  box-shadow: 0 20px 60px #00000099;
+}
+.drill-dialog::backdrop { background: #06100faa; }
+.drill-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -18px 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.drill-dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.drill-pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.drill-pick-row label { margin-bottom: 8px; }
+#drill-picker-info { min-height: 2.6em; color: var(--accent); font-size: .92rem; }
+@media (max-width: 560px) { .drill-pick-row { grid-template-columns: 1fr; } .drill-badge { margin-left: 0; } }

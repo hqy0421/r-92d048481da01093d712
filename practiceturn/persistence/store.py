@@ -40,6 +40,16 @@ class Store:
         with self.connection(write=True) as db:
             db.execute("INSERT INTO rooms VALUES (?, ?)", (room["id"], json.dumps(room)))
 
+    def list_drills(self, parent_id):
+        with self.connection() as db:
+            rows = db.execute("SELECT body FROM rooms ORDER BY rowid").fetchall()
+        drills = []
+        for row in rows:
+            room = json.loads(row[0])
+            if room.get("kind") == "drill" and room.get("parent") == parent_id:
+                drills.append(room)
+        return drills
+
     def get(self, room_id):
         with self.connection() as db:
             return self.fetch(db, room_id)

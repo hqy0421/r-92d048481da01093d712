@@ -10,6 +10,7 @@ from .adapter import LocalAdapter
 from .replay import cue_audio, find_event, review
 from .script import Script
 from .session import Conflict, Rehearsal
+from .rehearsal.drill import Drill
 from .store import Store
 from .persistence.production import ProductionStore
 from .review.production import ProductionAPI
@@ -19,6 +20,7 @@ PACKAGE = Path(__file__).parent
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/drill.js": ("drill.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/production.js": ("production.js", "text/javascript"),
     "/stage.js": ("stage.js", "text/javascript"),
@@ -35,11 +37,27 @@ MAX_AUDIO = 2_000_000
 
 def make_server(host, port, db_path, script_path=None, adapter=None):
     script = Script(Path(script_path) if script_path else PACKAGE / "data" / "show.json")
-    rehearsal = Rehearsal(script, adapter if adapter is not None else LocalAdapter())
+    adapter = adapter if adapter is not None else LocalAdapter()
+    rehearsal = Rehearsal(script, adapter)
+    drills = Drill(script, adapter)
     store = Store(db_path)
     production = ProductionAPI(ProductionStore(store), script)
 
     class Handler(BaseHTTPRequestHandler):
+        def engine_for(self, room):
+            return drills if room.get("kind") == "drill" else rehearsal
+
+        def present_view(self, room):
+            view = self.engine_for(room).view(room)
+            if room.get("kind") == "drill":
+                # Mark snapshot 前情 entries whose source event has a recording
+                # in the parent room; partner cues always have generated audio.
+                _parent, parent_audio = store.review_data(room["parent"])
+                for entry in view.get("context", []):
+                    entry["audio"] = ("cue" if entry.get("kind") == "partner"
+                                      else "recording" if entry["id"] in parent_audio else None)
+            return view
+
         def send_bytes(self, status, body, mime):
             self.send_response(status)
             self.send_header("Content-Type", mime)
@@ -98,10 +116,12 @@ def make_server(host, port, db_path, script_path=None, adapter=None):
                 raise KeyError(path)
             room_id = parts[2]
             if len(parts) == 3:
-                self.send_json(200, rehearsal.view(store.get(room_id)))
+                self.send_json(200, self.present_view(store.get(room_id)))
             elif len(parts) == 4 and parts[3] == "review":
                 room, audio_events = store.review_data(room_id)
                 self.send_json(200, review(room, audio_events))
+            elif len(parts) == 4 and parts[3] == "drills":
+                self.send_json(200, {"drills": drills.summaries(store.list_drills(room_id))})
             elif len(parts) == 5 and parts[3] == "audio":
                 event = find_event(store.get(room_id), parts[4])
                 if event["kind"] == "partner":
@@ -122,6 +142,15 @@ def make_server(host, port, db_path, script_path=None, adapter=None):
                 store.add(room)
                 self.send_json(201, rehearsal.view(room))
                 return
+            if parts[:2] == ["api", "rooms"] and len(parts) == 4 and parts[3] == "drills":
+                data = self.read_json()
+                parent = store.get(parts[2])
+                if type(data.get("revision")) is not int or data["revision"] != parent["revision"]:
+                    raise Conflict("主场已发生变化，请重新选择两处独练。")
+                drill = drills.create(parent, data.get("targets"))
+                store.add(drill)
+                self.send_json(201, self.present_view(drill))
+                return
             if parts[:2] != ["api", "rooms"] or len(parts) not in (4, 5):
                 raise KeyError(path)
             room_id, action = parts[2:4]
@@ -139,11 +168,11 @@ def make_server(host, port, db_path, script_path=None, adapter=None):
                 room = store.get(room_id)
                 if data.get("revision") != room["revision"]:
                     raise Conflict("排练已发生变化，请刷新当前状态。")
-                self.send_json(200, rehearsal.suggest(room, data.get("reading")))
+                self.send_json(200, self.engine_for(room).suggest(room, data.get("reading")))
                 return
             room, event = store.change(room_id, data.get("revision"),
-                                       lambda room: rehearsal.apply(room, action, data))
-            self.send_json(200, {"room": rehearsal.view(room), "event": event})
+                                       lambda room: self.engine_for(room).apply(room, action, data))
+            self.send_json(200, {"room": self.present_view(room), "event": event})
 
     return ThreadingHTTPServer((host, port), Handler)
 

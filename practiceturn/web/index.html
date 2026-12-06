@@ -32,6 +32,7 @@
         <div class="actions">
           <button id="pause">暂停</button>
           <button id="restart">从场首重演</button>
+          <button id="open-drill" type="button">选两处独练</button>
         </div>
         <h3>对手接话</h3>
         <div id="partners"></div>
@@ -57,12 +58,68 @@
           <button>保存提示</button>
         </form>
         <section>
+          <h2>我的独练</h2>
+          <div id="drill-list"></div>
+        </section>
+        <section>
           <h2>历次回听</h2>
           <div id="review"></div>
         </section>
       </aside>
     </div>
+    <section id="drill-desk" hidden aria-label="两处回话独练">
+      <section class="current">
+        <h2 id="drill-title"></h2>
+        <div class="actions">
+          <button id="drill-pause" type="button">暂停</button>
+          <button id="drill-next" type="button">再练一遍</button>
+          <button id="drill-exit" type="button">离开独练，返回主场</button>
+        </div>
+        <p id="drill-status" role="status" aria-live="polite"></p>
+        <div class="drill-context">
+          <h3>台词前情 · 进入时已经发生的接话</h3>
+          <ol id="drill-context"></ol>
+        </div>
+        <h3>本次只练这两处回话</h3>
+        <div id="drill-slots"></div>
+        <label>选读片段<textarea id="drill-reading" rows="2" maxlength="500"></textarea></label>
+        <div id="drill-samples" class="actions"></div>
+        <div class="actions">
+          <button id="drill-suggest" type="button">找接话候选</button>
+          <button id="drill-record" type="button">录制选读</button>
+        </div>
+        <p id="drill-recording-status"></p>
+        <div id="drill-matches"></div>
+        <section id="drill-pending-audio" hidden>
+          <p>上一句的录音尚待保存。</p>
+          <button id="drill-save-audio" type="button">重试保存录音</button>
+        </section>
+      </section>
+      <aside>
+        <section>
+          <h2>独练各遍回听</h2>
+          <div id="drill-review"></div>
+        </section>
+      </aside>
+    </section>
   </main>
   <dialog id="production" class="production-dialog"></dialog>
+  <dialog id="drill-picker" class="drill-dialog" aria-labelledby="drill-picker-title">
+    <form id="drill-picker-form">
+      <header class="drill-dialog-head">
+        <h2 id="drill-picker-title">从原场选两处回话</h2>
+        <button type="button" id="drill-picker-cancel">关闭</button>
+      </header>
+      <p id="drill-picker-context"></p>
+      <div class="drill-pick-row">
+        <label>第一处回话<select id="drill-pick-a"></select></label>
+        <label>第二处回话<select id="drill-pick-b"></select></label>
+      </div>
+      <p id="drill-picker-info" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button type="submit" id="drill-picker-go">进入独练</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
